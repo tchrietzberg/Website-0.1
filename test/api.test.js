@@ -298,6 +298,9 @@ describe("Indiantown Board API", () => {
     assert.match(js, /resident-strip/);
     assert.match(js, /payWater/);
     assert.match(js, /municipalonlinepayments/);
+    assert.match(js, /hero-photo/);
+    assert.match(js, /hero-film/);
+    assert.match(js, /function icon/);
   });
 
   it("lists official storm links and dated events", async () => {

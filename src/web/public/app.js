@@ -993,6 +993,15 @@ function newsCard(row) {
   </button>`;
 }
 
+function icon(name) {
+  const paths = {
+    list: `<path d="M8 6h12M8 12h12M8 18h12M4.2 6h.01M4.2 12h.01M4.2 18h.01"/>`,
+    plus: `<path d="M12 5v14M5 12h14"/>`,
+    drop: `<path d="M12 3s6 7 6 11a6 6 0 1 1-12 0c0-4 6-11 6-11z"/>`,
+  };
+  return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[name] || ""}</svg>`;
+}
+
 function isWaterPay(row) {
   return /municipalonlinepayments\.com/i.test(row.url || row.href || "");
 }
@@ -1002,7 +1011,7 @@ function resourceCard(row) {
   const description = state.lang === "es" && row.description_es ? row.description_es : row.description;
   const water = isWaterPay(row);
   const link = row.url
-    ? `<a href="${escapeAttr(row.url)}" target="_blank" rel="noopener"${water ? ' class="pay-cta"' : ""}>${water ? t().payWater : t().website}</a>`
+    ? `<a href="${escapeAttr(row.url)}" target="_blank" rel="noopener"${water ? ' class="pay-cta"' : ""}>${water ? `${icon("drop")} ${t().payWater}` : t().website}</a>`
     : "";
   const phone = row.phone
     ? `<a class="phone-link" href="tel:${escapeAttr(row.phone)}">${escapeHtml(row.phone)}</a>`
@@ -1028,7 +1037,7 @@ function residentCard(row) {
     <strong>${escapeHtml(title)}</strong>
     <p class="blurb">${escapeHtml(blurb)}</p>
     ${phone}
-    <a href="${escapeAttr(row.href)}" target="_blank" rel="noopener"${row.featured ? ' class="pay-cta"' : ""}>${escapeHtml(cta)}</a>
+    <a href="${escapeAttr(row.href)}" target="_blank" rel="noopener"${row.featured ? ' class="pay-cta"' : ""}>${row.featured ? `${icon("drop")} ${escapeHtml(cta)}` : escapeHtml(cta)}</a>
   </article>`;
 }
 
@@ -1186,26 +1195,41 @@ async function renderHome() {
       ? water.cta_es || t().payWater
       : water.cta || t().payWater
     : t().payWater;
+  const featured = t().aboutFeatured;
+  const film = [featured, ...t().aboutPlaces];
   return `<section class="hero hero-banner">
-    <div>
+    <img class="hero-photo" src="${escapeAttr(featured.photo)}" alt="" width="1600" height="1000" />
+    <div class="hero-shade" aria-hidden="true"></div>
+    <div class="hero-copy">
       <p class="kicker">${t().heroKicker}</p>
       <h1>${t().heroTitle}</h1>
       <p class="lede">${t().heroLede}</p>
       <p class="hero-actions">
-        <a class="primary" href="#/board" data-link>${t().actionBoard}</a>
-        <button class="ghost" type="button" data-open-post data-tab="listing">${t().actionListing}</button>
-        ${water ? `<a class="ghost" href="${escapeAttr(water.href)}" target="_blank" rel="noopener">${escapeHtml(payLabel)}</a>` : ""}
+        <a class="primary" href="#/board" data-link>${icon("list")} ${t().actionBoard}</a>
+        <button class="ghost" type="button" data-open-post data-tab="listing">${icon("plus")} ${t().actionListing}</button>
+        ${water ? `<a class="ghost" href="${escapeAttr(water.href)}" target="_blank" rel="noopener">${icon("drop")} ${escapeHtml(payLabel)}</a>` : ""}
       </p>
+      <p class="statline">
+        <span><b>${counts.listings}</b> ${t().listings}</span>
+        <span><b>${counts.businesses}</b> ${t().businesses}</span>
+        <span><b>${counts.news}</b> ${t().news}</span>
+        <span><b>${counts.events || 0}</b> ${t().navEvents}</span>
+        <span><b>${counts.resources}</b> ${t().resources}</span>
+        <span><b>${homes.recent?.length || 0}</b> ${t().navHomes}</span>
+      </p>
+      <a class="hero-credit" href="#/about/${encodeURIComponent(featured.id)}" data-link>${escapeHtml(featured.title)} · ${escapeHtml(featured.era)}</a>
     </div>
-    <p class="statline">
-      <span><b>${counts.listings}</b> ${t().listings}</span>
-      <span><b>${counts.businesses}</b> ${t().businesses}</span>
-      <span><b>${counts.news}</b> ${t().news}</span>
-      <span><b>${counts.events || 0}</b> ${t().navEvents}</span>
-      <span><b>${counts.resources}</b> ${t().resources}</span>
-      <span><b>${homes.recent?.length || 0}</b> ${t().navHomes}</span>
-    </p>
   </section>
+  <nav class="hero-film" aria-label="${escapeAttr(t().aboutPlacesTitle)}">
+    ${film
+      .map(
+        (row) => `<a href="#/about/${encodeURIComponent(row.id)}" data-link>
+      <img src="${escapeAttr(row.photo)}" alt="${escapeAttr(row.title)}" width="480" height="300" loading="lazy" />
+      <span>${escapeHtml(row.title)}</span>
+    </a>`,
+      )
+      .join("")}
+  </nav>
   ${residentStrip(resident.essentials || [])}
   ${stormStrip(storm.links || [])}
   <section>
@@ -1706,6 +1730,7 @@ async function render() {
     main.innerHTML = `<p class="status" data-state="error">${escapeHtml(error.error || error.message || "Error")}</p>`;
   }
   applyChrome();
+  window.scrollTo(0, 0);
 }
 
 function field(name, label, type = "text", extra = "") {
