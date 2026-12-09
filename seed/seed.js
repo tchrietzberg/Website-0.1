@@ -1,4 +1,5 @@
 import { isEmpty, openDb } from "../src/db.js";
+import { WATER_BILL_URL } from "../src/resident.js";
 
 const businesses = [
   {
@@ -218,9 +219,33 @@ const resourceEs = {
     title_es: "Alert Martin",
     description_es: "Regístrese para alertas de emergencia del condado por teléfono, texto o correo.",
   },
-  "Water and wastewater billing": {
-    title_es: "Facturación de agua y alcantarillado",
-    description_es: "Pague una factura de agua o alcantarillado de la Villa, vea el saldo o actualice el contacto de su cuenta.",
+  "Village of Indiantown Water Services": {
+    title_es: "Servicios de agua de la Villa de Indiantown",
+    description_es: "Pague en línea una factura de agua o alcantarillado de la Villa. Vea el saldo o actualice el contacto de su cuenta.",
+  },
+  "Water leaks and after hours": {
+    title_es: "Fugas de agua y fuera de horario",
+    description_es: "Oficina de agua y alcantarillado de la Villa. De día llame al (772) 597-9900. Fuera de horario o emergencia: (772) 597-2121.",
+  },
+  "Village calendar": {
+    title_es: "Calendario de la Villa",
+    description_es: "Reuniones, programas y fechas públicas oficiales de la Villa.",
+  },
+  "Upcoming Village meetings": {
+    title_es: "Próximas reuniones de la Villa",
+    description_es: "Calendario de reuniones del concejo y otras juntas. Agendas y paquetes en el sitio de la Villa.",
+  },
+  "MARTY bus": {
+    title_es: "Autobús MARTY",
+    description_es: "Rutas y horarios de autobús del condado de Martin, incluso Indiantown. El servicio no cobra pasaje. Lunes a viernes.",
+  },
+  "Martin County Property Appraiser": {
+    title_es: "Tasador de propiedades del condado de Martin",
+    description_es: "Valor de la propiedad, exención de vivienda y oficina de Indiantown en 16550 Warfield Blvd.",
+  },
+  "Indiantown Chamber of Commerce": {
+    title_es: "Cámara de Comercio de Indiantown",
+    description_es: "Negocios locales, eventos cívicos y el calendario de la Cámara.",
   },
   "Public works": {
     title_es: "Obras públicas",
@@ -293,7 +318,7 @@ const news = [
   },
   {
     title: "Utility billing reminder for water and sewer",
-    body: "Pay online at the Village municipal payments portal or call 772-597-2121. Keep the phone and email on your account current so shutoff notices reach you.",
+    body: "Pay a Village water or sewer bill at the municipal payments portal or call 772-597-2121. Keep the phone and email on your account current so shutoff notices reach you.",
     author: "Indiantown Board",
   },
   {
@@ -425,12 +450,60 @@ const resources = [
     address: "Martin County Emergency Management",
   },
   {
-    title: "Water and wastewater billing",
+    title: "Village calendar",
+    category: "government",
+    description: "Official Village meetings, programs, and public dates.",
+    url: "https://www.indiantownfl.gov/calendar",
+    phone: "(772) 597-9900",
+    address: "Village of Indiantown",
+  },
+  {
+    title: "Upcoming Village meetings",
+    category: "government",
+    description: "Council and other board meetings. Agendas and packets stay on the Village site.",
+    url: "https://www.indiantownfl.gov/meetings",
+    phone: "(772) 597-9900",
+    address: "15516 SW Osceola St., Suite B, Indiantown, FL 34956",
+  },
+  {
+    title: "MARTY bus",
+    category: "government",
+    description: "Martin County bus routes and schedules, including Indiantown. Service is fare-free, Monday–Friday.",
+    url: "https://www.martin.fl.us/BusSchedule",
+    phone: "(772) 463-2860",
+    address: "Martin County Public Transit",
+  },
+  {
+    title: "Martin County Property Appraiser",
+    category: "government",
+    description: "Property value, homestead exemption, and the Indiantown branch at 16550 Warfield Blvd.",
+    url: "https://www.pamartinfl.gov/",
+    phone: "(772) 288-5608",
+    address: "16550 Warfield Blvd, Indiantown, FL 34956",
+  },
+  {
+    title: "Indiantown Chamber of Commerce",
+    category: "help",
+    description: "Local businesses, civic dates, and the Chamber events calendar.",
+    url: "https://www.indiantownchamber.com/",
+    phone: "(772) 597-2184",
+    address: "16656 SW Warfield Blvd, Indiantown, FL 34956",
+  },
+  {
+    title: "Village of Indiantown Water Services",
     category: "utilities",
-    description: "Pay a Village water or sewer bill, view a balance, or update the contact on your account.",
-    url: "https://indiantownfl.municipalonlinepayments.com/indiantownfl/utilities",
+    description: "Pay a Village water or sewer bill online. View a balance or update the contact on your account.",
+    url: WATER_BILL_URL,
     phone: "(772) 597-2121",
-    address: "Village of Indiantown Utilities",
+    address: "15516 SW Osceola St., Suite B, Indiantown, FL 34956",
+  },
+  {
+    title: "Water leaks and after hours",
+    category: "utilities",
+    description: "Village Water & Wastewater office. Daytime: (772) 597-9900. After hours or a water emergency: (772) 597-2121.",
+    url: "https://www.indiantownfl.gov/water",
+    phone: "(772) 597-2121",
+    address: "15516 SW Osceola St., Suite B, Indiantown, FL 34956",
   },
   {
     title: "Public works",
@@ -444,7 +517,7 @@ const resources = [
     title: "Garbage and recycling",
     category: "utilities",
     description: "Village pickup is through Waste Management: garbage Tue/Fri, recycling Tue, yard waste Wed. Call for missed pickup or bulk items.",
-    url: "https://www.martin.fl.us/Garbage-Recycling-Yard-Waste",
+    url: "https://www.martin.fl.us/TrashCollection",
     phone: "(772) 546-7700",
     address: "Waste Management — Martin County",
   },
@@ -452,7 +525,7 @@ const resources = [
     title: "FPL power",
     category: "utilities",
     description: "Report a power outage or downed line. Call 911 if a line is on a person or blocking a road with immediate danger.",
-    url: "https://www.fpl.com/",
+    url: "https://www.fpl.com/support/report-concerns.html",
     phone: "1-800-468-8243",
     address: "Florida Power & Light",
   },
@@ -556,7 +629,7 @@ export function ensureResources(db) {
     `UPDATE resources SET category = ?, description = ?, title_es = ?, description_es = ?, url = ?, phone = ?, address = ?
      WHERE title = ?`,
   );
-  for (const title of ["Emergency"]) {
+  for (const title of ["Emergency", "Water and wastewater billing"]) {
     db.prepare("DELETE FROM resources WHERE title = ?").run(title);
   }
   for (const raw of resources) {

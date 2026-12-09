@@ -169,6 +169,32 @@ describe("Indiantown Board API", () => {
     assert.equal(fire.category, "safety");
   });
 
+  it("surfaces Village water billing and other resident resources", async () => {
+    const rows = await (await fetch(`${base}/api/resources`)).json();
+    const byTitle = (title) => rows.find((row) => row.title === title);
+    const water = byTitle("Village of Indiantown Water Services");
+    assert.equal(water?.url, "https://indiantownfl.municipalonlinepayments.com/");
+    assert.match(water.phone, /597-2121/);
+    assert.equal(water.category, "utilities");
+    assert.ok(!rows.some((row) => row.title === "Water and wastewater billing"));
+    assert.equal(byTitle("Water leaks and after hours")?.url, "https://www.indiantownfl.gov/water");
+    assert.equal(byTitle("Village calendar")?.url, "https://www.indiantownfl.gov/calendar");
+    assert.equal(byTitle("Upcoming Village meetings")?.url, "https://www.indiantownfl.gov/meetings");
+    assert.equal(byTitle("MARTY bus")?.url, "https://www.martin.fl.us/BusSchedule");
+    assert.equal(byTitle("Martin County Property Appraiser")?.url, "https://www.pamartinfl.gov/");
+    assert.equal(byTitle("Indiantown Chamber of Commerce")?.url, "https://www.indiantownchamber.com/");
+    assert.match(byTitle("Garbage and recycling")?.url, /TrashCollection/);
+    assert.match(byTitle("FPL power")?.url, /report-concerns/);
+    const utilities = await (await fetch(`${base}/api/resources?category=utilities`)).json();
+    assert.equal(utilities[0].title, "Village of Indiantown Water Services");
+    const resident = await (await fetch(`${base}/api/resident`)).json();
+    assert.equal(resident.essentials[0].title, "Village of Indiantown Water Services");
+    assert.equal(resident.essentials[0].href, "https://indiantownfl.municipalonlinepayments.com/");
+    assert.ok(resident.essentials[0].featured);
+    assert.ok(resident.essentials.some((row) => /TrashCollection/.test(row.href)));
+    assert.ok(resident.essentials.some((row) => /BusSchedule/.test(row.href)));
+  });
+
   it("filters help resources by category", async () => {
     const rows = await (await fetch(`${base}/api/resources?category=safety`)).json();
     assert.ok(rows.length >= 3);
@@ -227,6 +253,9 @@ describe("Indiantown Board API", () => {
     assert.ok(links.indexOf("#/homes") > links.indexOf("#/board"));
     assert.match(html, /English/);
     assert.match(html, /Español/);
+    assert.match(html, /indiantownfl\.municipalonlinepayments\.com/);
+    assert.match(html, /Pay water bill/);
+    assert.match(html, /#\/resources/);
     assert.match(html, /data-lang-set="en"/);
     assert.match(html, /data-lang-set="es"/);
     assert.doesNotMatch(html, /Chrono/i);
@@ -266,6 +295,9 @@ describe("Indiantown Board API", () => {
     assert.match(js, /Seminole Inn, 15885 SW Warfield Blvd/);
     assert.match(js, /latestJobs/);
     assert.match(js, /storm-strip/);
+    assert.match(js, /resident-strip/);
+    assert.match(js, /payWater/);
+    assert.match(js, /municipalonlinepayments/);
   });
 
   it("lists official storm links and dated events", async () => {
@@ -274,7 +306,8 @@ describe("Indiantown Board API", () => {
     assert.ok(storm.links.some((row) => /sfwmd\.gov/i.test(row.href)));
     assert.ok(storm.links.some((row) => row.phone === "911"));
     const events = await (await fetch(`${base}/api/events`)).json();
-    assert.ok(events.official.some((row) => /indiantownfl\.gov/i.test(row.href)));
+    assert.ok(events.official.some((row) => /indiantownfl\.gov\/calendar/i.test(row.href)));
+    assert.ok(events.official.some((row) => /indiantownfl\.gov\/meetings/i.test(row.href)));
     assert.ok(events.official.some((row) => /indiantownchamber\.com/i.test(row.href)));
     assert.ok(events.community.some((row) => /Booker Park/i.test(row.place)));
     assert.ok(events.community.every((row) => row.host_email === undefined));

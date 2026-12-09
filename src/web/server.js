@@ -20,6 +20,7 @@ import { listZillowHomes } from "../homes.js";
 import { isEmpty, openDb } from "../db.js";
 import { ensureEvents, ensureResources, seed } from "../../seed/seed.js";
 import { createSecurity, publicBusiness, publicListing, verifyPassword } from "../security.js";
+import { listResidentEssentials } from "../resident.js";
 import { listStormLinks } from "../storm.js";
 import { decodeListingPhoto, readListingUpload, saveListingPhoto } from "../uploads.js";
 import {
@@ -143,6 +144,9 @@ export function createApp(db = openDb(), security = createSecurity()) {
       }
       if (pathname === "/api/storm" && req.method === "GET") {
         return send(res, 200, { links: listStormLinks() });
+      }
+      if (pathname === "/api/resident" && req.method === "GET") {
+        return send(res, 200, { essentials: listResidentEssentials() });
       }
       if (pathname === "/api/events" && req.method === "GET") {
         return send(res, 200, {

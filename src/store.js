@@ -145,12 +145,18 @@ const RESOURCE_ORDER = `CASE category
   WHEN 'help' THEN 5
   WHEN 'parks' THEN 6
   ELSE 7
-END, title COLLATE NOCASE`;
+END,
+CASE title WHEN 'Village of Indiantown Water Services' THEN 0 ELSE 1 END,
+title COLLATE NOCASE`;
 
 export function listResources(db, category) {
   if (category) {
     return db
-      .prepare(`SELECT * FROM resources WHERE category = ? ORDER BY title COLLATE NOCASE`)
+      .prepare(
+        `SELECT * FROM resources WHERE category = ? ORDER BY
+         CASE title WHEN 'Village of Indiantown Water Services' THEN 0 ELSE 1 END,
+         title COLLATE NOCASE`,
+      )
       .all(category);
   }
   return db.prepare(`SELECT * FROM resources ORDER BY ${RESOURCE_ORDER}`).all();

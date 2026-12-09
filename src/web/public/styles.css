@@ -340,8 +340,25 @@ h2 { font-size: 1.45rem; margin: 0; }
   object-fit: cover;
   border-radius: 0.7rem;
 }
-.storm-strip { margin: 0 0 0.4rem; }
-.storm-grid { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.storm-strip, .resident-strip { margin: 0 0 0.4rem; }
+.storm-grid, .resident-grid { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.resident-card.is-featured,
+.card.is-featured {
+  border: 2px solid var(--palmetto);
+  background: linear-gradient(180deg, #e8f4ec 0%, #fff 58%);
+}
+.pay-cta {
+  display: inline-block;
+  width: fit-content;
+  margin-top: 0.15rem;
+  background: var(--palmetto);
+  color: #fff;
+  padding: 0.5rem 0.95rem;
+  border-radius: 0.7rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.pay-cta:hover { background: var(--palmetto-deep); color: #fff; }
 .about-map { margin: 0 0 2rem; }
 .about-map-frame {
   width: 100%;
@@ -643,6 +660,13 @@ textarea { min-height: 8rem; resize: vertical; }
   gap: 1rem;
 }
 .foot .lang-switch { margin-left: auto; }
+.foot-copy { display: grid; gap: 0.35rem; }
+.foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  font-weight: 700;
+}
 .foot-seal, .about-seal {
   width: 3.8rem;
   height: 3.8rem;

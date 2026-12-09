@@ -81,6 +81,10 @@ const copy = {
     openCalendar: "Open calendar",
     stormTitle: "Storms and the canal",
     stormIntro: "Official weather, county emergency, and St. Lucie Canal links. Call 911 if someone is in danger.",
+    payWater: "Pay water bill",
+    villageSite: "Village of Indiantown",
+    residentTitle: "Pay bills and local help",
+    residentIntro: "Official water billing, Village Hall, trash, power outages, the Village calendar, and MARTY bus.",
     jobsIntro: "Grove, weekend, and local help wanted from neighbors.",
     seeJobs: "See jobs",
     seeEvents: "See events",
@@ -167,7 +171,7 @@ const copy = {
       care: "Care",
       other: "Other",
     },
-    resourceIntro: "Official Village, county, and local contacts in English and Spanish. Storm, canal, and 911 links are at the top. Call 911 if someone is in danger.",
+    resourceIntro: "Pay a Village water bill at the top, then official Village, county, and local contacts. Storm, canal, and 911 links follow. Call 911 if someone is in danger.",
     resCats: {
       safety: "Safety",
       government: "Government",
@@ -507,6 +511,10 @@ const copy = {
     openCalendar: "Abrir calendario",
     stormTitle: "Tormentas y el canal",
     stormIntro: "Clima oficial, emergencias del condado y el canal St. Lucie. Llame al 911 si alguien está en peligro.",
+    payWater: "Pagar el agua",
+    villageSite: "Villa de Indiantown",
+    residentTitle: "Pagar facturas y ayuda local",
+    residentIntro: "Facturación de agua, alcaldía, basura, apagones, el calendario de la Villa y el autobús MARTY.",
     jobsIntro: "Trabajo en los huertos, fines de semana y ayuda local de vecinos.",
     seeJobs: "Ver empleos",
     seeEvents: "Ver eventos",
@@ -593,7 +601,7 @@ const copy = {
       care: "Cuidado",
       other: "Otro",
     },
-    resourceIntro: "Contactos oficiales del pueblo, el condado y la zona en inglés y español. Arriba están tormenta, canal y 911. Llame al 911 si hay peligro.",
+    resourceIntro: "Arriba puede pagar el agua de la Villa. Luego contactos oficiales del pueblo, el condado y la zona. Siguen tormenta, canal y 911. Llame al 911 si hay peligro.",
     resCats: {
       safety: "Seguridad",
       government: "Gobierno",
@@ -985,16 +993,21 @@ function newsCard(row) {
   </button>`;
 }
 
+function isWaterPay(row) {
+  return /municipalonlinepayments\.com/i.test(row.url || row.href || "");
+}
+
 function resourceCard(row) {
   const title = state.lang === "es" && row.title_es ? row.title_es : row.title;
   const description = state.lang === "es" && row.description_es ? row.description_es : row.description;
+  const water = isWaterPay(row);
   const link = row.url
-    ? `<a href="${escapeAttr(row.url)}" target="_blank" rel="noopener">${t().website}</a>`
+    ? `<a href="${escapeAttr(row.url)}" target="_blank" rel="noopener"${water ? ' class="pay-cta"' : ""}>${water ? t().payWater : t().website}</a>`
     : "";
   const phone = row.phone
     ? `<a class="phone-link" href="tel:${escapeAttr(row.phone)}">${escapeHtml(row.phone)}</a>`
     : "";
-  return `<article class="card is-static">
+  return `<article class="card is-static${water ? " is-featured resident-card" : ""}">
     <span class="tag">${t().resCats[row.category] || row.category}</span>
     <strong>${escapeHtml(title)}</strong>
     <p class="blurb">${escapeHtml(description)}</p>
@@ -1002,6 +1015,30 @@ function resourceCard(row) {
     <span class="muted">${escapeHtml(row.address || "")}</span>
     ${link}
   </article>`;
+}
+
+function residentCard(row) {
+  const title = state.lang === "es" ? row.title_es || row.title : row.title;
+  const blurb = state.lang === "es" ? row.blurb_es || row.blurb : row.blurb;
+  const cta = state.lang === "es" ? row.cta_es || t().officialSite : row.cta || t().officialSite;
+  const phone = row.phone
+    ? `<a class="phone-link" href="tel:${escapeAttr(row.phone)}">${escapeHtml(row.phone)}</a>`
+    : "";
+  return `<article class="card is-static resident-card${row.featured ? " is-featured" : ""}">
+    <strong>${escapeHtml(title)}</strong>
+    <p class="blurb">${escapeHtml(blurb)}</p>
+    ${phone}
+    <a href="${escapeAttr(row.href)}" target="_blank" rel="noopener"${row.featured ? ' class="pay-cta"' : ""}>${escapeHtml(cta)}</a>
+  </article>`;
+}
+
+function residentStrip(rows) {
+  if (!rows?.length) return "";
+  return `<section class="resident-strip">
+    <div class="toolbar"><h2>${t().residentTitle}</h2><a href="#/resources" data-link>${t().actionHelp}</a></div>
+    <p class="muted">${t().residentIntro}</p>
+    <div class="grid resident-grid">${rows.map(residentCard).join("")}</div>
+  </section>`;
 }
 
 function stormCard(row) {
@@ -1132,7 +1169,7 @@ async function renderHomes() {
 }
 
 async function renderHome() {
-  const [counts, listings, jobs, news, events, storm, homes, facebook] = await Promise.all([
+  const [counts, listings, jobs, news, events, storm, homes, facebook, resident] = await Promise.all([
     api("/api/stats"),
     api("/api/listings"),
     api("/api/listings?category=jobs"),
@@ -1141,7 +1178,14 @@ async function renderHome() {
     api("/api/storm"),
     api("/api/homes"),
     api("/api/facebook"),
+    api("/api/resident"),
   ]);
+  const water = (resident.essentials || []).find((row) => row.featured) || resident.essentials?.[0];
+  const payLabel = water
+    ? state.lang === "es"
+      ? water.cta_es || t().payWater
+      : water.cta || t().payWater
+    : t().payWater;
   return `<section class="hero hero-banner">
     <div>
       <p class="kicker">${t().heroKicker}</p>
@@ -1150,6 +1194,7 @@ async function renderHome() {
       <p class="hero-actions">
         <a class="primary" href="#/board" data-link>${t().actionBoard}</a>
         <button class="ghost" type="button" data-open-post data-tab="listing">${t().actionListing}</button>
+        ${water ? `<a class="ghost" href="${escapeAttr(water.href)}" target="_blank" rel="noopener">${escapeHtml(payLabel)}</a>` : ""}
       </p>
     </div>
     <p class="statline">
@@ -1161,6 +1206,7 @@ async function renderHome() {
       <span><b>${homes.recent?.length || 0}</b> ${t().navHomes}</span>
     </p>
   </section>
+  ${residentStrip(resident.essentials || [])}
   ${stormStrip(storm.links || [])}
   <section>
     <div class="toolbar"><h2>${t().latestBoard}</h2><a href="#/board" data-link>${t().seeBoard}</a></div>
@@ -1306,9 +1352,14 @@ async function renderNewsStory(id) {
 
 async function renderResources() {
   const q = state.resourceCategory ? `?category=${encodeURIComponent(state.resourceCategory)}` : "";
-  const [rows, storm] = await Promise.all([api(`/api/resources${q}`), api("/api/storm")]);
+  const [rows, storm, resident] = await Promise.all([
+    api(`/api/resources${q}`),
+    api("/api/storm"),
+    api("/api/resident"),
+  ]);
   return `<p class="kicker">${t().navResources}</p><h1>${t().resources}</h1>
     <p class="lede">${t().resourceIntro}</p>
+    ${residentStrip(resident.essentials || [])}
     ${stormStrip(storm.links || [])}
     ${chips(t().resCats, state.resourceCategory, "resource")}
     ${gridOrEmpty(rows.map(resourceCard).join(""))}`;
