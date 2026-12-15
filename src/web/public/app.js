@@ -6199,7 +6199,7 @@
 
     if (field.key === 'std:client') {
       const opts = (ctx.clients || []).map((c) =>
-        `<option value="${c.id}" ${String(val) === String(c.id) ? 'selected' : ''}>${c.name}</option>`
+        `<option value="${escapeHtml(c.id)}" ${String(val) === String(c.id) ? 'selected' : ''}>${escapeHtml(c.name)}</option>`
       ).join('');
       return `<select name="${name}" ${disabled} required>${opts}</select>`;
     }
@@ -6210,7 +6210,7 @@
     if (field.key === 'std:responsible_attorney') {
       const attorneys = (ctx.users || []).filter((u) => u.role === 'attorney' || u.role === 'admin');
       const opts = attorneys.map((u) =>
-        `<option value="${u.id}" ${String(val) === String(u.id) ? 'selected' : ''}>${u.name}</option>`
+        `<option value="${escapeHtml(u.id)}" ${String(val) === String(u.id) ? 'selected' : ''}>${escapeHtml(u.name)}</option>`
       ).join('');
       return `<select name="${name}" ${disabled}>
         <option value="">—</option>${opts}

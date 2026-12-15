@@ -24,14 +24,24 @@ function getOutbox() {
   return outbox.slice();
 }
 
+function redactMailSecrets(value) {
+  return String(value || '').replace(/([?&]token=)[^&\s"'<>]+/gi, '$1[redacted]');
+}
+
 function appendLogFile(entry) {
   try {
     const root = path.join(__dirname, '..');
     const dir = path.join(root, 'data');
     fs.mkdirSync(dir, { recursive: true });
+    const logged = {
+      ...entry,
+      text: redactMailSecrets(entry.text),
+      html: redactMailSecrets(entry.html),
+      at: new Date().toISOString(),
+    };
     fs.appendFileSync(
       path.join(dir, 'mail-outbox.jsonl'),
-      `${JSON.stringify({ ...entry, at: new Date().toISOString() })}\n`,
+      `${JSON.stringify(logged)}\n`,
       'utf8'
     );
   } catch {
