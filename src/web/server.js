@@ -1957,7 +1957,35 @@ function createServer(db = openDb()) {
   return server;
 }
 
+function databaseNeedsDemoSeed(dbFile) {
+  if (!fs.existsSync(dbFile)) return true;
+  let probe;
+  try {
+    probe = openDb(dbFile);
+    migrate(probe);
+    const row = probe.prepare('SELECT COUNT(*) AS n FROM users').get();
+    return !row || Number(row.n) === 0;
+  } catch (err) {
+    console.warn('[boot] could not read database; seeding demo firm', err && err.message);
+    return true;
+  } finally {
+    if (probe) probe.close();
+  }
+}
+
 if (require.main === module) {
+  if (databaseNeedsDemoSeed(DEFAULT_DB)) {
+    console.log('[boot] empty database — seeding demo firm');
+    const { spawnSync } = require('node:child_process');
+    const seeded = spawnSync(process.execPath, [path.join(__dirname, '../../seed/seed.js')], {
+      stdio: 'inherit',
+      env: process.env,
+    });
+    if (seeded.status !== 0) {
+      console.error('[boot] demo seed failed');
+      process.exit(seeded.status || 1);
+    }
+  }
   const db = openDb(DEFAULT_DB);
   migrate(db);
   const server = createServer(db);

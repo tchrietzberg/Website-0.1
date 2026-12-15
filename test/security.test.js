@@ -243,3 +243,45 @@ describe('public security controls', () => {
   });
 
 });
+
+describe('hosted preview origin and session secret', () => {
+  const security = require('../src/security');
+
+  it('accepts a same-origin browser request when the proxy rewrites Host', () => {
+    assert.equal(security.assertSameOrigin({
+      headers: {
+        origin: 'https://chrono.example',
+        host: 'internal.provider.local',
+        'sec-fetch-site': 'same-origin',
+      },
+    }), true);
+  });
+
+  it('rejects cross-site and same-site fetch metadata', () => {
+    for (const site of ['cross-site', 'same-site']) {
+      assert.equal(security.assertSameOrigin({
+        headers: {
+          origin: 'https://evil.example',
+          host: 'chrono.example',
+          'sec-fetch-site': site,
+        },
+      }), false);
+    }
+  });
+
+  it('persists a random session secret when SESSION_SECRET is unset', () => {
+    const prev = process.env.SESSION_SECRET;
+    delete process.env.SESSION_SECRET;
+    const db = resetDb(path.join(os.tmpdir(), `billing-secret-${process.pid}-${Date.now()}.db`));
+    try {
+      const secret = security.sessionSecret(db);
+      assert.equal(typeof secret, 'string');
+      assert.ok(secret.length >= 32);
+      assert.equal(security.sessionSecret(db), secret);
+    } finally {
+      db.close();
+      if (prev == null) delete process.env.SESSION_SECRET;
+      else process.env.SESSION_SECRET = prev;
+    }
+  });
+});

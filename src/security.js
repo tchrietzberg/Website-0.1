@@ -86,14 +86,15 @@ function clientErrorPayload(err, fallback = 'Request failed') {
 
 function requireSessionSecret() {
   const fromEnv = String(process.env.SESSION_SECRET || '').trim();
-  if (fromEnv) return fromEnv;
-  if (IS_PROD) {
-    throw new Error('SESSION_SECRET is required when NODE_ENV=production');
-  }
-  return null;
+  return fromEnv || null;
 }
 
-/** Dev fallback: persist a random secret in firm_settings so sessions survive restarts. */
+/**
+ * Prefer SESSION_SECRET from the environment. When it is unset, persist a
+ * random secret in firm_settings so sessions survive restarts, including on
+ * a hosted preview that forces production mode and does not inject one.
+ */
+let warnedGeneratedSessionSecret = false;
 function sessionSecret(db) {
   const env = requireSessionSecret();
   if (env) return env;
@@ -101,6 +102,10 @@ function sessionSecret(db) {
   if (!stored || stored.length < 32) {
     stored = crypto.randomBytes(48).toString('base64url');
     setSetting(db, 'session_secret', stored);
+    if (IS_PROD && !warnedGeneratedSessionSecret) {
+      warnedGeneratedSessionSecret = true;
+      console.warn('[security] SESSION_SECRET is unset; stored a random secret in the database');
+    }
   }
   return stored;
 }
@@ -365,6 +370,13 @@ function publicOrigin(req) {
 }
 
 function assertSameOrigin(req) {
+  // Browsers set Sec-Fetch-Site. A hosted preview rewrites Host, so Origin
+  // no longer equals the request host even for the app's own pages.
+  // cross-site and same-site stay blocked; same-origin and none are first-party.
+  const fetchSite = String(req.headers['sec-fetch-site'] || '').toLowerCase();
+  if (fetchSite === 'cross-site' || fetchSite === 'same-site') return false;
+  if (fetchSite === 'same-origin' || fetchSite === 'none') return true;
+
   const origin = req.headers.origin;
   if (!origin) {
     // Non-browser clients / same-origin navigations may omit Origin
