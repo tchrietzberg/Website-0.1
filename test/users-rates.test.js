@@ -41,6 +41,36 @@ describe('timekeepers and effective-dated rates', () => {
     assert.equal(rate.amountCents, 35000);
   });
 
+  it('lets an administrator create an admin and blocks everyone else', () => {
+    const created = usersSvc.createUser(db, admin, {
+      email: 'boss@firm.example',
+      name: 'Boss',
+      role: 'admin',
+      password: 'test-password-ok',
+    });
+    assert.equal(created.role, 'admin');
+    db.prepare(
+      "INSERT INTO users(email,name,role) VALUES ('clerk@firm.example','Clerk','billing_clerk')"
+    ).run();
+    const clerk = db.prepare("SELECT * FROM users WHERE email='clerk@firm.example'").get();
+    assert.throws(
+      () => usersSvc.createUser(db, clerk, {
+        email: 'takeover@firm.example',
+        name: 'Takeover',
+        role: 'admin',
+        password: 'test-password-ok',
+      }),
+      /administrator/
+    );
+    const attorney = usersSvc.createUser(db, clerk, {
+      email: 'alex2@firm.example',
+      name: 'Alex',
+      role: 'attorney',
+      password: 'test-password-ok',
+    });
+    assert.equal(attorney.role, 'attorney');
+  });
+
   it('later effective-dated rate wins for later service dates only', () => {
     const user = usersSvc.createUser(db, admin, {
       email: 'alex@firm.example',

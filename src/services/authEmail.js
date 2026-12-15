@@ -319,6 +319,7 @@ function inviteUser(db, actor, input) {
   if (!permissions.isKnownRole(db, role)) {
     throw new Error('invalid role');
   }
+  permissions.assertCanAssignRole(db, actor, role);
   const existing = db.prepare('SELECT id FROM users WHERE lower(email) = ?').get(email);
   if (existing) throw new Error('email already exists');
 
@@ -391,8 +392,8 @@ async function inviteUserAndEmail(db, actor, req, input) {
     user,
     delivery: mailed.delivery,
     warning: mailed.delivery?.ok ? undefined : (mailed.delivery?.message || 'Email was not delivered'),
-    devToken: mailed.delivery?.ok && isProduction() ? undefined : token.raw,
-    devLink: mailed.link || link,
+    devToken: mailed.delivery?.ok ? undefined : token.raw,
+    devLink: mailed.delivery?.ok ? undefined : (mailed.link || link),
   };
 }
 
@@ -433,10 +434,7 @@ async function requestPasswordReset(db, req, emailInput) {
       entityId: user.id,
       detail: { email, found: true, error: e.message },
     });
-    return {
-      ...generic,
-      ...(isProduction() ? {} : { devToken: token.raw, devLink: authLink(req, token.raw) }),
-    };
+    return generic;
   }
   audit(db, {
     actorId: null,
@@ -445,10 +443,7 @@ async function requestPasswordReset(db, req, emailInput) {
     entityId: user.id,
     detail: { email, found: true, mode: mailed.delivery.mode },
   });
-  return {
-    ...generic,
-    ...(isProduction() ? {} : { devToken: token.raw, devLink: mailed.link }),
-  };
+  return generic;
 }
 
 async function adminSendPasswordReset(db, actor, req, userId) {
@@ -496,8 +491,8 @@ async function adminSendPasswordReset(db, actor, req, userId) {
       ok: true,
       delivery: mailed.delivery,
       warning: mailed.delivery?.ok ? undefined : (mailed.delivery?.message || 'Email was not delivered'),
-      devToken: mailed.delivery?.ok && isProduction() ? undefined : token.raw,
-      devLink: mailed.link || link,
+      devToken: mailed.delivery?.ok ? undefined : token.raw,
+      devLink: mailed.delivery?.ok ? undefined : (mailed.link || link),
     };
   } catch (e) {
     return {
@@ -548,10 +543,7 @@ async function requestMagicLogin(db, req, emailInput) {
       entityId: user.id,
       detail: { email, found: true, purpose, error: e.message },
     });
-    return {
-      ...generic,
-      ...(isProduction() ? {} : { devToken: token.raw, devLink: authLink(req, token.raw) }),
-    };
+    return generic;
   }
   audit(db, {
     actorId: null,
@@ -560,10 +552,7 @@ async function requestMagicLogin(db, req, emailInput) {
     entityId: user.id,
     detail: { email, found: true, purpose, mode: mailed.delivery.mode },
   });
-  return {
-    ...generic,
-    ...(isProduction() ? {} : { devToken: token.raw, devLink: mailed.link }),
-  };
+  return generic;
 }
 
 function setPasswordWithToken(db, req, { token, password }) {

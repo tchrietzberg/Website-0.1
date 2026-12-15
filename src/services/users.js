@@ -21,6 +21,7 @@ function createUser(db, actor, input) {
   if (!permissions.isKnownRole(db, role)) {
     throw new Error('invalid role');
   }
+  permissions.assertCanAssignRole(db, actor, role);
   if (!password) throw new Error('password required');
   const passwordHash = hashPassword(password);
   const existing = db.prepare('SELECT id FROM users WHERE lower(email) = ?').get(email);

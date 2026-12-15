@@ -219,4 +219,24 @@ describe('secure email auth flows', () => {
     assert.equal(mail.getOutbox().length, 1);
     assert.match(mail.getOutbox()[0].text, /\/auth\?token=/);
   });
+
+  it('does not return reset or sign-in tokens when email is sent', async () => {
+    process.env.OUTBOUND_EMAIL = '1';
+    const reset = await request(port, 'POST', '/api/password-reset/request', {
+      body: { email: 'avery@firm.example' },
+    });
+    assert.equal(reset.status, 200);
+    assert.equal(reset.json.devToken, undefined);
+    assert.equal(reset.json.devLink, undefined);
+    assert.match(reset.json.message, /reset link/i);
+
+    const magic = await request(port, 'POST', '/api/login/magic/request', {
+      body: { email: 'avery@firm.example' },
+    });
+    assert.equal(magic.status, 200);
+    assert.equal(magic.json.devToken, undefined);
+    assert.equal(magic.json.devLink, undefined);
+    assert.ok(mail.getOutbox().length >= 2);
+    assert.match(mail.getOutbox().at(-1).text, /\/auth\?token=/);
+  });
 });
