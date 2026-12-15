@@ -444,6 +444,13 @@ function assertCanAddUsers(db, actor) {
   }
 }
 
+/** Built-in admin can only be granted by an existing administrator. */
+function assertCanAssignRole(db, actor, role) {
+  if (role === 'admin' && actor?.role !== 'admin') {
+    throw forbidden('Only an administrator can grant the admin role');
+  }
+}
+
 /** Legacy: read_write if modifyAll on all objects, else read_only. */
 function getProfileAccess(db, role) {
   if (!isKnownRole(db, role)) return 'read_only';
@@ -1016,6 +1023,7 @@ module.exports = {
   assertCanDeleteRecords,
   assertCanSearchRecords,
   assertCanAddUsers,
+  assertCanAssignRole,
   assertCanWriteRecords,
   getRecordPageLayout,
   setRecordPageLayout,

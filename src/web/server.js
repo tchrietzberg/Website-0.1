@@ -890,6 +890,11 @@ function createServer(db = openDb()) {
         return json(res, 200, customFields.removeFieldFromMatter(db, user, matterId, fieldKey));
       }
       if (req.method === 'GET' && pathname.match(/^\/api\/matters\/\d+\/onedrive$/)) {
+        try {
+          permissions.assertCanViewRecords(db, user, 'matter');
+        } catch (e) {
+          return json(res, 403, { error: 'forbidden', message: e.message }, req);
+        }
         const onedrive = require('../services/onedrive');
         const matterId = Number(pathname.split('/')[3]);
         const matter = db.prepare('SELECT id FROM matters WHERE id = ?').get(matterId);
@@ -898,6 +903,12 @@ function createServer(db = openDb()) {
       }
       if (req.method === 'PUT' && pathname.match(/^\/api\/matters\/\d+\/onedrive$/)) {
         if (!roleGate(user, res, ['admin', 'billing_clerk', 'attorney', 'paralegal'])) return;
+        try {
+          permissions.assertCanViewRecords(db, user, 'matter');
+          permissions.assertCanModifyRecords(db, user, 'matter');
+        } catch (e) {
+          return json(res, 403, { error: 'forbidden', message: e.message }, req);
+        }
         const onedrive = require('../services/onedrive');
         const matterIndex = require('../services/matterIndex');
         const matterId = Number(pathname.split('/')[3]);
@@ -912,6 +923,12 @@ function createServer(db = openDb()) {
       }
       if (req.method === 'DELETE' && pathname.match(/^\/api\/matters\/\d+\/onedrive$/)) {
         if (!roleGate(user, res, ['admin', 'billing_clerk', 'attorney', 'paralegal'])) return;
+        try {
+          permissions.assertCanViewRecords(db, user, 'matter');
+          permissions.assertCanModifyRecords(db, user, 'matter');
+        } catch (e) {
+          return json(res, 403, { error: 'forbidden', message: e.message }, req);
+        }
         const onedrive = require('../services/onedrive');
         const matterIndex = require('../services/matterIndex');
         const matterId = Number(pathname.split('/')[3]);
@@ -920,6 +937,11 @@ function createServer(db = openDb()) {
         return json(res, 200, { onedrive: link, page: matterSvc.getMatter(db, matterId) });
       }
       if (req.method === 'GET' && pathname.match(/^\/api\/matters\/\d+\/onedrive\/browser$/)) {
+        try {
+          permissions.assertCanViewRecords(db, user, 'matter');
+        } catch (e) {
+          return json(res, 403, { error: 'forbidden', message: e.message }, req);
+        }
         const onedrive = require('../services/onedrive');
         const matterId = Number(pathname.split('/')[3]);
         const parentItemId = url.searchParams.get('parent') || null;
@@ -931,6 +953,12 @@ function createServer(db = openDb()) {
       }
       if (req.method === 'POST' && pathname.match(/^\/api\/matters\/\d+\/onedrive\/sync$/)) {
         if (!roleGate(user, res, ['admin', 'billing_clerk', 'attorney', 'paralegal'])) return;
+        try {
+          permissions.assertCanViewRecords(db, user, 'matter');
+          permissions.assertCanModifyRecords(db, user, 'matter');
+        } catch (e) {
+          return json(res, 403, { error: 'forbidden', message: e.message }, req);
+        }
         const onedrive = require('../services/onedrive');
         const matterId = Number(pathname.split('/')[3]);
         const body = await parseBody(req);
@@ -945,6 +973,12 @@ function createServer(db = openDb()) {
       }
       if (req.method === 'POST' && pathname.match(/^\/api\/matters\/\d+\/onedrive\/demo-seed$/)) {
         if (!roleGate(user, res, ['admin', 'billing_clerk'])) return;
+        try {
+          permissions.assertCanViewRecords(db, user, 'matter');
+          permissions.assertCanModifyRecords(db, user, 'matter');
+        } catch (e) {
+          return json(res, 403, { error: 'forbidden', message: e.message }, req);
+        }
         const onedrive = require('../services/onedrive');
         const matterId = Number(pathname.split('/')[3]);
         try {
@@ -1957,7 +1991,35 @@ function createServer(db = openDb()) {
   return server;
 }
 
+function databaseNeedsDemoSeed(dbFile) {
+  if (!fs.existsSync(dbFile)) return true;
+  let probe;
+  try {
+    probe = openDb(dbFile);
+    migrate(probe);
+    const row = probe.prepare('SELECT COUNT(*) AS n FROM users').get();
+    return !row || Number(row.n) === 0;
+  } catch (err) {
+    console.warn('[boot] could not read database; seeding demo firm', err && err.message);
+    return true;
+  } finally {
+    if (probe) probe.close();
+  }
+}
+
 if (require.main === module) {
+  if (databaseNeedsDemoSeed(DEFAULT_DB)) {
+    console.log('[boot] empty database — seeding demo firm');
+    const { spawnSync } = require('node:child_process');
+    const seeded = spawnSync(process.execPath, [path.join(__dirname, '../../seed/seed.js')], {
+      stdio: 'inherit',
+      env: process.env,
+    });
+    if (seeded.status !== 0) {
+      console.error('[boot] demo seed failed');
+      process.exit(seeded.status || 1);
+    }
+  }
   const db = openDb(DEFAULT_DB);
   migrate(db);
   const server = createServer(db);

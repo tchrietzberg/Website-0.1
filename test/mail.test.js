@@ -1,5 +1,6 @@
 const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { resetDb } = require('../src/db');
@@ -55,6 +56,23 @@ describe('mail configuration', () => {
     assert.equal(result.ok, false);
     assert.equal(result.mode, 'log');
     assert.equal(mail.getOutbox().length, 1);
+  });
+
+  it('keeps the invite link in memory and redacts it in the mail log file', async () => {
+    const logPath = path.join(__dirname, '..', 'data', 'mail-outbox.jsonl');
+    const before = fs.existsSync(logPath) ? fs.statSync(logPath).size : 0;
+    const secret = 'super-secret-token-value';
+    await mail.sendMail({
+      db,
+      to: 'user@example.com',
+      subject: 'Invite',
+      text: `Open https://example.com/auth?token=${secret}`,
+      html: `<a href="https://example.com/auth?token=${secret}">Sign in</a>`,
+    });
+    assert.match(mail.getOutbox().at(-1).text, new RegExp(secret));
+    const added = fs.readFileSync(logPath, 'utf8').slice(before);
+    assert.match(added, /token=\[redacted\]/);
+    assert.equal(added.includes(secret), false);
   });
 
   it('saves SMTP settings and reports configured when outbound is enabled', () => {

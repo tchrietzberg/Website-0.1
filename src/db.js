@@ -4,7 +4,25 @@ const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 
 const ROOT = path.join(__dirname, '..');
-const DEFAULT_DB = process.env.DB_FILE || path.join(ROOT, 'data', 'billing.db');
+
+/** Prefer data/billing.db. A read-only app folder (hosted preview) falls back to /tmp. */
+function resolveDefaultDb() {
+  if (process.env.DB_FILE) return process.env.DB_FILE;
+  const preferredDir = path.join(ROOT, 'data');
+  const preferred = path.join(preferredDir, 'billing.db');
+  try {
+    fs.mkdirSync(preferredDir, { recursive: true });
+    const probe = path.join(preferredDir, `.write-probe-${process.pid}`);
+    fs.writeFileSync(probe, '1');
+    fs.unlinkSync(probe);
+    return preferred;
+  } catch {
+    console.warn('[db] data directory is not writable; using /tmp/billing.db');
+    return path.join('/tmp', 'billing.db');
+  }
+}
+
+const DEFAULT_DB = resolveDefaultDb();
 
 function openDb(dbFile = DEFAULT_DB) {
   const dir = path.dirname(dbFile);

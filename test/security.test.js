@@ -242,4 +242,76 @@ describe('public security controls', () => {
     assert.match(String(missing.json.message || missing.json.error || ''), /entry not found/i);
   });
 
+  it('hides a matter cloud folder when the role cannot view matters', async () => {
+    const permissions = require('../src/services/permissions');
+    permissions.setRolePermissions(db, { id: 1, role: 'admin' }, {
+      paralegal: {
+        objects: { matter: { viewAll: false, modifyAll: false, delete: false } },
+      },
+    });
+    const admin = await request(port, 'POST', '/api/login', {
+      body: { email: 'avery@firm.example', password: 'demo-change-me' },
+    });
+    const me = await request(port, 'GET', '/api/me', { cookies: sessionCookie(admin.setCookie) });
+    const created = await request(port, 'POST', '/api/matters', {
+      body: { name: 'Folder Matter', clientId: 1 },
+      cookies: sessionCookie(admin.setCookie),
+      headers: { 'X-CSRF-Token': me.json.csrf },
+    });
+    assert.equal(created.status, 201, created.raw);
+    const sam = await request(port, 'POST', '/api/login', {
+      body: { email: 'sam@firm.example', password: 'demo-change-me' },
+    });
+    const hidden = await request(port, 'GET', `/api/matters/${created.json.matter.id}/onedrive`, {
+      cookies: sessionCookie(sam.setCookie),
+    });
+    assert.equal(hidden.status, 403);
+    const visible = await request(port, 'GET', `/api/matters/${created.json.matter.id}/onedrive`, {
+      cookies: sessionCookie(admin.setCookie),
+    });
+    assert.equal(visible.status, 200);
+  });
+
+});
+
+describe('hosted preview origin and session secret', () => {
+  const security = require('../src/security');
+
+  it('accepts a same-origin browser request when the proxy rewrites Host', () => {
+    assert.equal(security.assertSameOrigin({
+      headers: {
+        origin: 'https://chrono.example',
+        host: 'internal.provider.local',
+        'sec-fetch-site': 'same-origin',
+      },
+    }), true);
+  });
+
+  it('rejects cross-site and same-site fetch metadata', () => {
+    for (const site of ['cross-site', 'same-site']) {
+      assert.equal(security.assertSameOrigin({
+        headers: {
+          origin: 'https://evil.example',
+          host: 'chrono.example',
+          'sec-fetch-site': site,
+        },
+      }), false);
+    }
+  });
+
+  it('persists a random session secret when SESSION_SECRET is unset', () => {
+    const prev = process.env.SESSION_SECRET;
+    delete process.env.SESSION_SECRET;
+    const db = resetDb(path.join(os.tmpdir(), `billing-secret-${process.pid}-${Date.now()}.db`));
+    try {
+      const secret = security.sessionSecret(db);
+      assert.equal(typeof secret, 'string');
+      assert.ok(secret.length >= 32);
+      assert.equal(security.sessionSecret(db), secret);
+    } finally {
+      db.close();
+      if (prev == null) delete process.env.SESSION_SECRET;
+      else process.env.SESSION_SECRET = prev;
+    }
+  });
 });
